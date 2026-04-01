@@ -48,12 +48,12 @@ class UpsConfig
     /**
      * UPS Rating API endpoint (production)
      */
-    private const UPS_RATE_URL_PRODUCTION = 'https://onlinetools.ups.com/api/rating/v2403/Rate';
+    private const UPS_RATE_URL_PRODUCTION = 'https://onlinetools.ups.com/api/rating/v2409/Rate';
 
     /**
      * UPS Rating API endpoint (sandbox/testing)
      */
-    private const UPS_RATE_URL_SANDBOX = 'https://wwwcie.ups.com/api/rating/v2403/Rate';
+    private const UPS_RATE_URL_SANDBOX = 'https://wwwcie.ups.com/api/rating/v2409/Rate';
 
     /**
      * @var ScopeConfigInterface

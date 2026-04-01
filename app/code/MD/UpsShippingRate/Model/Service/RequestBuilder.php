@@ -3,7 +3,7 @@
 /**
  * UPS Rating API Request Builder
  *
- * Constructs the JSON payload for the UPS Rating API v2403.
+ * Constructs the JSON payload for the UPS Rating API v2409.
  * Translates Magento's RateRequest object (with cart items, destination
  * address, weights) into the UPS-specific JSON structure.
  *
