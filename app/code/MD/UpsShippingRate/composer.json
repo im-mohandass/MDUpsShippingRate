@@ -1,0 +1,28 @@
+{
+    "name": "md/module-ups-shipping-rate",
+    "description": "Magento 2 module for UPS Shipping Rate generation based on product custom dimensions via external UPS Rating API",
+    "type": "magento2-module",
+    "license": "proprietary",
+    "version": "1.0.0",
+    "require": {
+        "php": ">=8.1",
+        "magento/framework": ">=103.0",
+        "magento/module-shipping": ">=100.4",
+        "magento/module-checkout": ">=100.4",
+        "magento/module-quote": ">=101.2",
+        "magento/module-catalog": ">=104.0",
+        "magento/module-sales": ">=103.0",
+        "magento/module-customer": ">=103.0",
+        "magento/module-store": ">=101.1",
+        "magento/module-directory": ">=100.4",
+        "magento/module-backend": ">=102.0"
+    },
+    "autoload": {
+        "files": [
+            "registration.php"
+        ],
+        "psr-4": {
+            "MD\\UpsShippingRate\\": ""
+        }
+    }
+}

@@ -1,0 +1,32 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * Cron Schedule Configuration
+ *
+ * Defines scheduled tasks for the MD_UpsShippingRate module.
+ *
+ * Registered cron jobs:
+ *   1. md_ups_clean_rate_cache
+ *      - Runs daily at 3:00 AM server time
+ *      - Clears all cached UPS rate responses
+ *      - Prevents stale cache accumulation
+ *
+ * The "default" group uses Magento's standard cron runner.
+ * For high-traffic stores, consider moving to a dedicated group
+ * to avoid blocking other cron jobs during cleanup.
+ *
+ * @category  MD
+ * @package   MD_UpsShippingRate
+ */
+-->
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Cron:etc/crontab.xsd">
+    <group id="default">
+        <job name="md_ups_clean_rate_cache"
+             instance="MD\UpsShippingRate\Cron\CleanRateCache"
+             method="execute">
+            <!-- Schedule: At 03:00 AM every day -->
+            <schedule>0 3 * * *</schedule>
+        </job>
+    </group>
+</config>
