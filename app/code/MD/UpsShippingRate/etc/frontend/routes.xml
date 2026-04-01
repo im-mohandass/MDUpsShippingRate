@@ -1,0 +1,27 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * Frontend Route Registration
+ *
+ * Registers the custom frontend route for the AJAX rate estimation endpoint.
+ *
+ * Route: /mdupsshipping/rate/estimate
+ *   - frontName: "mdupsshipping" (the URL prefix)
+ *   - Controller: MD\UpsShippingRate\Controller\Rate\Estimate
+ *
+ * This route handles POST requests from the frontend JavaScript components
+ * that need to fetch UPS rates outside of the standard checkout flow
+ * (e.g., cart page estimator, product page estimator).
+ *
+ * @category  MD
+ * @package   MD_UpsShippingRate
+ */
+-->
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:App/etc/routes.xsd">
+    <router id="standard">
+        <route id="mdupsshipping" frontName="mdupsshipping">
+            <module name="MD_UpsShippingRate"/>
+        </route>
+    </router>
+</config>

@@ -1,0 +1,33 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * Module Declaration
+ *
+ * Declares the MD_UpsShippingRate module and its load-order dependencies.
+ * The <sequence> element ensures this module loads AFTER the listed core
+ * modules, so their classes, configurations, and database schemas are
+ * available when this module initializes.
+ *
+ * @category  MD
+ * @package   MD_UpsShippingRate
+ */
+-->
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:Module/etc/module.xsd">
+    <module name="MD_UpsShippingRate">
+        <sequence>
+            <!-- Core shipping framework must load first (AbstractCarrier, CarrierInterface) -->
+            <module name="Magento_Shipping"/>
+            <!-- Quote module provides the quote address and totals collection -->
+            <module name="Magento_Quote"/>
+            <!-- Checkout module provides ShippingInformationManagement and JS components -->
+            <module name="Magento_Checkout"/>
+            <!-- Catalog module provides product attributes (weight, dimensions) -->
+            <module name="Magento_Catalog"/>
+            <!-- Store module provides store-scoped configuration -->
+            <module name="Magento_Store"/>
+            <!-- Directory module provides country/region source models -->
+            <module name="Magento_Directory"/>
+        </sequence>
+    </module>
+</config>

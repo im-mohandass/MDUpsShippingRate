@@ -1,0 +1,55 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * Checkout Page Layout Update
+ *
+ * Adds the UPS shipping rate processor JavaScript component to the
+ * checkout page's shipping step. This component intercepts address
+ * changes and triggers UPS rate estimation via the custom AJAX endpoint.
+ *
+ * The component is injected into the checkout's
+ * "checkout.steps.shipping-step.shippingAddress" container, which
+ * ensures it loads alongside the native shipping address form.
+ *
+ * @category  MD
+ * @package   MD_UpsShippingRate
+ */
+-->
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      layout="checkout"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <referenceBlock name="checkout.root">
+            <arguments>
+                <argument name="jsLayout" xsi:type="array">
+                    <item name="components" xsi:type="array">
+                        <item name="checkout" xsi:type="array">
+                            <item name="children" xsi:type="array">
+                                <item name="steps" xsi:type="array">
+                                    <item name="children" xsi:type="array">
+                                        <item name="shipping-step" xsi:type="array">
+                                            <item name="children" xsi:type="array">
+                                                <item name="shippingAddress" xsi:type="array">
+                                                    <item name="children" xsi:type="array">
+                                                        <!--
+                                                            UPS Rate Processor Component
+                                                            Monitors shipping address changes and
+                                                            triggers rate estimation via AJAX.
+                                                        -->
+                                                        <item name="md-ups-rate-processor" xsi:type="array">
+                                                            <item name="component" xsi:type="string">MD_UpsShippingRate/js/view/shipping-rates/ups-rate-processor</item>
+                                                        </item>
+                                                    </item>
+                                                </item>
+                                            </item>
+                                        </item>
+                                    </item>
+                                </item>
+                            </item>
+                        </item>
+                    </item>
+                </argument>
+            </arguments>
+        </referenceBlock>
+    </body>
+</page>

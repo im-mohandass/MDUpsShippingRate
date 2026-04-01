@@ -1,0 +1,438 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * Admin System Configuration UI
+ *
+ * Defines all admin-configurable fields displayed under:
+ *   Stores > Configuration > Sales > Shipping Methods > MD UPS Shipping Rate
+ *
+ * Fields are grouped into logical sections:
+ *   1. General Settings    – Enable/disable, title, sort order
+ *   2. API Credentials     – OAuth2 Client ID/Secret, Account Number, API mode
+ *   3. Origin Address      – Shipper name, street, city, state, zip, country
+ *   4. Shipping Options    – Allowed methods, packaging, weight unit, dimensions
+ *   5. Handling Fee        – Fixed or percentage-based handling fee
+ *   6. Shipping Restrictions – Country restrictions, minimum order amount
+ *   7. Caching             – Enable caching, cache TTL
+ *   8. Debug & Fallback    – Debug logging, fallback rate on API failure
+ *
+ * Sensitive fields (Client ID, Client Secret, Account Number) use the
+ * "obscure" field type with Encrypted backend_model so credentials are
+ * stored encrypted in core_config_data and never displayed in plain text.
+ *
+ * @category  MD
+ * @package   MD_UpsShippingRate
+ */
+-->
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Config:etc/system_file.xsd">
+    <system>
+        <section id="carriers">
+            <group id="mdupsshipping"
+                   translate="label comment"
+                   type="text"
+                   sortOrder="50"
+                   showInDefault="1"
+                   showInWebsite="1"
+                   showInStore="1">
+                <label>MD UPS Shipping Rate</label>
+                <comment><![CDATA[
+                    Custom UPS Shipping Rate module that calls the UPS Rating API
+                    to fetch real-time shipping rates based on product dimensions,
+                    weight, and the customer's shipping address.
+                ]]></comment>
+
+                <!-- ═══════════════════════════════════════════════ -->
+                <!-- GROUP 1: General Settings                      -->
+                <!-- ═══════════════════════════════════════════════ -->
+                <field id="active"
+                       translate="label comment"
+                       type="select"
+                       sortOrder="10"
+                       showInDefault="1"
+                       showInWebsite="1"
+                       showInStore="0">
+                    <label>Enabled</label>
+                    <comment>Enable or disable the UPS Shipping Rate carrier on the storefront.</comment>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+
+                <field id="title"
+                       translate="label comment"
+                       type="text"
+                       sortOrder="20"
+                       showInDefault="1"
+                       showInWebsite="1"
+                       showInStore="1">
+                    <label>Title</label>
+                    <comment>Carrier title displayed on the checkout shipping step.</comment>
+                </field>
+
+                <field id="sort_order"
+                       translate="label comment"
+                       type="text"
+                       sortOrder="30"
+                       showInDefault="1"
+                       showInWebsite="1"
+                       showInStore="0">
+                    <label>Sort Order</label>
+                    <comment>Display position relative to other shipping methods (lower = higher).</comment>
+                    <validate>validate-number</validate>
+                </field>
+
+                <field id="showmethod"
+                       translate="label comment"
+                       type="select"
+                       sortOrder="40"
+                       showInDefault="1"
+                       showInWebsite="1"
+                       showInStore="0">
+                    <label>Show Method if Not Applicable</label>
+                    <comment>If Yes, shows UPS with an error message when rates can't be fetched.</comment>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+
+                <field id="specificerrmsg"
+                       translate="label comment"
+                       type="textarea"
+                       sortOrder="45"
+                       showInDefault="1"
+                       showInWebsite="1"
+                       showInStore="1">
+                    <label>Displayed Error Message</label>
+                    <comment>Message shown when the method is not available and "Show Method" is Yes.</comment>
+                </field>
+
+                <!-- ═══════════════════════════════════════════════ -->
+                <!-- GROUP 2: API Credentials                       -->
+                <!-- ═══════════════════════════════════════════════ -->
+                <field id="client_id"
+                       translate="label comment"
+                       type="obscure"
+                       sortOrder="100"
+                       showInDefault="1"
+                       showInWebsite="1"
+                       showInStore="0">
+                    <label>UPS Client ID</label>
+                    <comment>OAuth2 Client ID from UPS Developer Portal. Stored encrypted.</comment>
+                    <backend_model>Magento\Config\Model\Config\Backend\Encrypted</backend_model>
+                </field>
+
+                <field id="client_secret"
+                       translate="label comment"
+                       type="obscure"
+                       sortOrder="110"
+                       showInDefault="1"
+                       showInWebsite="1"
+                       showInStore="0">
+                    <label>UPS Client Secret</label>
+                    <comment>OAuth2 Client Secret from UPS Developer Portal. Stored encrypted.</comment>
+                    <backend_model>Magento\Config\Model\Config\Backend\Encrypted</backend_model>
+                </field>
+
+                <field id="account_number"
+                       translate="label comment"
+                       type="obscure"
+                       sortOrder="120"
+                       showInDefault="1"
+                       showInWebsite="1"
+                       showInStore="0">
+                    <label>UPS Account Number</label>
+                    <comment>Your UPS shipper account number. Required for negotiated rates.</comment>
+                    <backend_model>Magento\Config\Model\Config\Backend\Encrypted</backend_model>
+                </field>
+
+                <field id="api_mode"
+                       translate="label comment"
+                       type="select"
+                       sortOrder="130"
+                       showInDefault="1"
+                       showInWebsite="1"
+                       showInStore="0">
+                    <label>API Mode</label>
+                    <comment>Use Sandbox for development/testing, Production for live store.</comment>
+                    <source_model>MD\UpsShippingRate\Model\Config\Source\ApiMode</source_model>
+                </field>
+
+                <!-- ═══════════════════════════════════════════════ -->
+                <!-- GROUP 3: Origin / Shipper Address              -->
+                <!-- ═══════════════════════════════════════════════ -->
+                <field id="shipper_name"
+                       translate="label comment"
+                       type="text"
+                       sortOrder="200"
+                       showInDefault="1"
+                       showInWebsite="1"
+                       showInStore="0">
+                    <label>Shipper Name</label>
+                    <comment>Business name sent as the shipper in UPS API requests.</comment>
+                </field>
+
+                <field id="shipper_street"
+                       translate="label comment"
+                       type="text"
+                       sortOrder="210"
+                       showInDefault="1"
+                       showInWebsite="1"
+                       showInStore="0">
+                    <label>Shipper Street Address</label>
+                    <comment>Street address of the shipping origin (ShipFrom).</comment>
+                </field>
+
+                <field id="shipper_city"
+                       translate="label comment"
+                       type="text"
+                       sortOrder="220"
+                       showInDefault="1"
+                       showInWebsite="1"
+                       showInStore="0">
+                    <label>Shipper City</label>
+                    <comment>City of the shipping origin.</comment>
+                </field>
+
+                <field id="shipper_state"
+                       translate="label comment"
+                       type="text"
+                       sortOrder="230"
+                       showInDefault="1"
+                       showInWebsite="1"
+                       showInStore="0">
+                    <label>Shipper State/Province</label>
+                    <comment>State or province code (e.g., "CA", "ON").</comment>
+                </field>
+
+                <field id="shipper_zip"
+                       translate="label comment"
+                       type="text"
+                       sortOrder="240"
+                       showInDefault="1"
+                       showInWebsite="1"
+                       showInStore="0">
+                    <label>Shipper Zip/Postal Code</label>
+                    <comment>Postal/ZIP code of the shipping origin. Critical for accurate rates.</comment>
+                </field>
+
+                <field id="shipper_country"
+                       translate="label comment"
+                       type="select"
+                       sortOrder="250"
+                       showInDefault="1"
+                       showInWebsite="1"
+                       showInStore="0">
+                    <label>Shipper Country</label>
+                    <comment>Country of the shipping origin.</comment>
+                    <source_model>Magento\Directory\Model\Config\Source\Country</source_model>
+                </field>
+
+                <!-- ═══════════════════════════════════════════════ -->
+                <!-- GROUP 4: Shipping Options                      -->
+                <!-- ═══════════════════════════════════════════════ -->
+                <field id="allowed_methods"
+                       translate="label comment"
+                       type="multiselect"
+                       sortOrder="300"
+                       showInDefault="1"
+                       showInWebsite="1"
+                       showInStore="0">
+                    <label>Allowed Methods</label>
+                    <comment>Select which UPS services to offer customers at checkout.</comment>
+                    <source_model>MD\UpsShippingRate\Model\Config\Source\ServiceType</source_model>
+                    <can_be_empty>0</can_be_empty>
+                </field>
+
+                <field id="packaging_type"
+                       translate="label comment"
+                       type="select"
+                       sortOrder="310"
+                       showInDefault="1"
+                       showInWebsite="1"
+                       showInStore="0">
+                    <label>Packaging Type</label>
+                    <comment>Default packaging type sent to UPS API. Affects rate calculation.</comment>
+                    <source_model>MD\UpsShippingRate\Model\Config\Source\PackagingType</source_model>
+                </field>
+
+                <field id="weight_unit"
+                       translate="label comment"
+                       type="select"
+                       sortOrder="320"
+                       showInDefault="1"
+                       showInWebsite="1"
+                       showInStore="0">
+                    <label>Weight Unit</label>
+                    <comment>Must match the weight unit used in your product catalog.</comment>
+                    <source_model>MD\UpsShippingRate\Model\Config\Source\WeightUnit</source_model>
+                </field>
+
+                <field id="max_weight"
+                       translate="label comment"
+                       type="text"
+                       sortOrder="330"
+                       showInDefault="1"
+                       showInWebsite="1"
+                       showInStore="0">
+                    <label>Maximum Package Weight</label>
+                    <comment>UPS max is 150 lbs. Orders exceeding this are split into multiple packages.</comment>
+                    <validate>validate-number</validate>
+                </field>
+
+                <field id="negotiated_rates"
+                       translate="label comment"
+                       type="select"
+                       sortOrder="340"
+                       showInDefault="1"
+                       showInWebsite="1"
+                       showInStore="0">
+                    <label>Use Negotiated Rates</label>
+                    <comment>Requires a valid UPS Account Number with a negotiated rate agreement.</comment>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+
+                <field id="include_dimensions"
+                       translate="label comment"
+                       type="select"
+                       sortOrder="350"
+                       showInDefault="1"
+                       showInWebsite="1"
+                       showInStore="0">
+                    <label>Include Dimensions</label>
+                    <comment>Send product dimensions (L×W×H) for dimensional weight pricing.</comment>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+
+                <!-- ═══════════════════════════════════════════════ -->
+                <!-- GROUP 5: Handling Fee                          -->
+                <!-- ═══════════════════════════════════════════════ -->
+                <field id="handling_type"
+                       translate="label comment"
+                       type="select"
+                       sortOrder="400"
+                       showInDefault="1"
+                       showInWebsite="1"
+                       showInStore="0">
+                    <label>Handling Fee Type</label>
+                    <comment>Fixed = flat amount per shipment. Percent = percentage of UPS rate.</comment>
+                    <source_model>Magento\Shipping\Model\Source\HandlingType</source_model>
+                </field>
+
+                <field id="handling_fee"
+                       translate="label comment"
+                       type="text"
+                       sortOrder="410"
+                       showInDefault="1"
+                       showInWebsite="1"
+                       showInStore="0">
+                    <label>Handling Fee Amount</label>
+                    <comment>Applied on top of the UPS rate before displaying to the customer.</comment>
+                    <validate>validate-number validate-zero-or-greater</validate>
+                </field>
+
+                <!-- ═══════════════════════════════════════════════ -->
+                <!-- GROUP 6: Shipping Restrictions                 -->
+                <!-- ═══════════════════════════════════════════════ -->
+                <field id="sallowspecific"
+                       translate="label comment"
+                       type="select"
+                       sortOrder="500"
+                       showInDefault="1"
+                       showInWebsite="1"
+                       showInStore="0">
+                    <label>Ship to Applicable Countries</label>
+                    <source_model>Magento\Shipping\Model\Config\Source\Allspecificcountries</source_model>
+                </field>
+
+                <field id="specificcountry"
+                       translate="label comment"
+                       type="multiselect"
+                       sortOrder="510"
+                       showInDefault="1"
+                       showInWebsite="1"
+                       showInStore="0">
+                    <label>Ship to Specific Countries</label>
+                    <source_model>Magento\Directory\Model\Config\Source\Country</source_model>
+                    <can_be_empty>1</can_be_empty>
+                </field>
+
+                <field id="min_order_amount"
+                       translate="label comment"
+                       type="text"
+                       sortOrder="520"
+                       showInDefault="1"
+                       showInWebsite="1"
+                       showInStore="0">
+                    <label>Minimum Order Amount</label>
+                    <comment>Set to 0 to disable. UPS methods hidden below this subtotal.</comment>
+                    <validate>validate-number validate-zero-or-greater</validate>
+                </field>
+
+                <!-- ═══════════════════════════════════════════════ -->
+                <!-- GROUP 7: Caching & Performance                 -->
+                <!-- ═══════════════════════════════════════════════ -->
+                <field id="enable_cache"
+                       translate="label comment"
+                       type="select"
+                       sortOrder="600"
+                       showInDefault="1"
+                       showInWebsite="1"
+                       showInStore="0">
+                    <label>Enable Rate Caching</label>
+                    <comment>Caches UPS responses to reduce API calls. Recommended for production.</comment>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+
+                <field id="cache_ttl"
+                       translate="label comment"
+                       type="text"
+                       sortOrder="610"
+                       showInDefault="1"
+                       showInWebsite="1"
+                       showInStore="0">
+                    <label>Cache Lifetime (seconds)</label>
+                    <comment>Default 3600 (1 hour). Lower = fresher rates but more API calls.</comment>
+                    <validate>validate-number validate-greater-than-zero</validate>
+                    <depends>
+                        <field id="enable_cache">1</field>
+                    </depends>
+                </field>
+
+                <!-- ═══════════════════════════════════════════════ -->
+                <!-- GROUP 8: Debug & Fallback                      -->
+                <!-- ═══════════════════════════════════════════════ -->
+                <field id="debug"
+                       translate="label comment"
+                       type="select"
+                       sortOrder="700"
+                       showInDefault="1"
+                       showInWebsite="1"
+                       showInStore="0">
+                    <label>Enable Debug Mode</label>
+                    <comment>Logs API request/response to var/log/md_ups_shipping.log. Disable in production!</comment>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+
+                <field id="fallback_rate"
+                       translate="label comment"
+                       type="text"
+                       sortOrder="710"
+                       showInDefault="1"
+                       showInWebsite="1"
+                       showInStore="0">
+                    <label>Fallback Rate (on API failure)</label>
+                    <comment>If > 0, offers this flat rate when UPS API fails. Set 0 to hide UPS on failure.</comment>
+                    <validate>validate-number validate-zero-or-greater</validate>
+                </field>
+
+                <field id="fallback_title"
+                       translate="label comment"
+                       type="text"
+                       sortOrder="720"
+                       showInDefault="1"
+                       showInWebsite="1"
+                       showInStore="1">
+                    <label>Fallback Rate Method Title</label>
+                    <comment>Title shown when the fallback rate is used (e.g., "UPS Standard - Estimated").</comment>
+                </field>
+            </group>
+        </section>
+    </system>
+</config>

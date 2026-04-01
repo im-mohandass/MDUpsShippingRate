@@ -1,0 +1,31 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * Frontend Event Observer Registration
+ *
+ * Registers event observers that fire only on the frontend (storefront).
+ * Admin and API areas are not affected by these observers.
+ *
+ * Registered observers:
+ *   1. sales_quote_address_collect_totals_after
+ *      - Fires after Magento finishes collecting totals for a quote address
+ *      - Used to log and validate the selected UPS shipping method
+ *
+ * @category  MD
+ * @package   MD_UpsShippingRate
+ */
+-->
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:Event/etc/events.xsd">
+
+    <!--
+        Observer: Quote Address Collect Totals
+        Fires after shipping totals are calculated for the quote address.
+        Allows us to log the shipping amount and verify the selected method.
+    -->
+    <event name="sales_quote_address_collect_totals_after">
+        <observer name="md_ups_quote_address_collect_totals"
+                  instance="MD\UpsShippingRate\Observer\QuoteAddressCollectTotals"/>
+    </event>
+
+</config>
