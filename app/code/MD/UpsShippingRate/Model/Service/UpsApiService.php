@@ -142,6 +142,32 @@ class UpsApiService implements UpsRateServiceInterface
         $storeId = $request->getStoreId() !== null ? (int) $request->getStoreId() : null;
         $allowedMethods = $this->config->getAllowedMethods($storeId);
 
+        // Log rate calculation input fields
+        $this->logger->info('UPS Rate Calculation Started', [
+            'store_id' => $storeId,
+            'allowed_methods' => $allowedMethods,
+            'destination' => [
+                'country' => $request->getDestCountryId(),
+                'state' => $request->getDestRegionCode(),
+                'city' => $request->getDestCity(),
+                'postcode' => $request->getDestPostcode(),
+                'street' => $request->getDestStreet(),
+            ],
+            'origin' => $this->config->getShipperAddress($storeId),
+            'package_info' => [
+                'total_weight' => $this->helper->getTotalWeight($request),
+                'weight_unit' => $this->config->getWeightUnit($storeId),
+                'max_weight_per_package' => $this->config->getMaxWeight($storeId),
+                'include_dimensions' => $this->config->includeDimensions($storeId),
+                'packaging_type' => $this->config->getPackagingType($storeId),
+            ],
+            'api_settings' => [
+                'use_negotiated_rates' => $this->config->useNegotiatedRates($storeId),
+                'cache_enabled' => $this->config->isCacheEnabled($storeId),
+                'api_mode' => $this->config->getApiMode($storeId),
+            ]
+        ]);
+
         if (empty($allowedMethods)) {
             $this->logger->warning('UPS API: No allowed methods configured.');
             return [];
@@ -159,6 +185,32 @@ class UpsApiService implements UpsRateServiceInterface
         $this->logger->debug(
             sprintf('UPS API: Total %d rate(s) fetched for %d service(s).', count($allRates), count($allowedMethods))
         );
+
+        // Final summary log with complete rate calculation details
+        $this->logger->info('UPS Rate Calculation Completed', [
+            'total_services_requested' => count($allowedMethods),
+            'total_rates_returned' => count($allRates),
+            'services_with_rates' => array_unique(array_column($allRates, 'service_code')),
+            'rate_summary' => array_map(function($rate) {
+                return [
+                    'service_code' => $rate['service_code'] ?? 'unknown',
+                    'service_name' => $rate['service_name'] ?? 'unknown',
+                    'total_charges' => $rate['total_charges'] ?? 0,
+                    'currency_code' => $rate['currency_code'] ?? 'unknown',
+                ];
+            }, $allRates),
+            'destination_summary' => [
+                'country' => $request->getDestCountryId(),
+                'postal_code' => $request->getDestPostcode(),
+                'state' => $request->getDestRegionCode(),
+            ],
+            'calculation_context' => [
+                'store_id' => $storeId,
+                'cache_enabled' => $this->config->isCacheEnabled($storeId),
+                'negotiated_rates' => $this->config->useNegotiatedRates($storeId),
+                'api_mode' => $this->config->getApiMode($storeId),
+            ]
+        ]);
 
         return $allRates;
     }
@@ -179,12 +231,33 @@ class UpsApiService implements UpsRateServiceInterface
         // Build the request payload
         $payload = $this->requestBuilder->build($request, $serviceCode, $storeId);
 
+        // Log the API request payload (excluding sensitive data)
+        $this->logger->debug('UPS API Request Payload', [
+            'service_code' => $serviceCode,
+            'request_option' => $payload['RateRequest']['Request']['RequestOption'] ?? null,
+            'shipper' => [
+                'country' => $payload['RateRequest']['Shipment']['Shipper']['Address']['CountryCode'] ?? null,
+                'postal_code' => $payload['RateRequest']['Shipment']['Shipper']['Address']['PostalCode'] ?? null,
+            ],
+            'ship_to' => [
+                'country' => $payload['RateRequest']['Shipment']['ShipTo']['Address']['CountryCode'] ?? null,
+                'postal_code' => $payload['RateRequest']['Shipment']['ShipTo']['Address']['PostalCode'] ?? null,
+            ],
+            'package_count' => count($payload['RateRequest']['Shipment']['Package'] ?? []),
+            'negotiated_rates' => isset($payload['RateRequest']['Shipment']['ShipmentRatingOptions']['NegotiatedRatesIndicator']),
+        ]);
+
         // Check cache if enabled
         if ($this->config->isCacheEnabled($storeId)) {
             $cachedRates = $this->loadFromCache($payload, $storeId);
             if ($cachedRates !== null) {
+                $this->logger->info('UPS API: Cache hit for service', [
+                    'service_code' => $serviceCode,
+                    'rates_count' => count($cachedRates)
+                ]);
                 return $cachedRates;
             }
+            $this->logger->debug('UPS API: Cache miss for service', ['service_code' => $serviceCode]);
         }
 
         // Make the API call
@@ -197,9 +270,27 @@ class UpsApiService implements UpsRateServiceInterface
         // Parse the response into normalized rate data
         $rates = $this->responseParser->parse($response, $storeId);
 
+        // Log the parsed rates
+        $this->logger->info('UPS API Parsed Rates', [
+            'service_code' => $serviceCode,
+            'rates_count' => count($rates),
+            'rates' => array_map(function($rate) {
+                return [
+                    'service_code' => $rate['service_code'] ?? null,
+                    'service_name' => $rate['service_name'] ?? null,
+                    'total_charges' => $rate['total_charges'] ?? null,
+                    'currency_code' => $rate['currency_code'] ?? null,
+                ];
+            }, $rates)
+        ]);
+
         // Cache the parsed rates for future identical requests
         if (!empty($rates) && $this->config->isCacheEnabled($storeId)) {
             $this->saveToCache($payload, $rates, $storeId);
+            $this->logger->debug('UPS API: Rates cached', [
+                'service_code' => $serviceCode,
+                'rates_count' => count($rates)
+            ]);
         }
 
         return $rates;
@@ -245,9 +336,15 @@ class UpsApiService implements UpsRateServiceInterface
             $statusCode = $curl->getStatus();
             $responseBody = $curl->getBody();
 
-            // Log the response when debug mode is on
+            // Log the response summary and full response when debug mode is on
+            $this->logger->info('UPS API Response Received', [
+                'status' => $statusCode,
+                'response_size' => strlen($responseBody),
+                'service_code' => $payload['RateRequest']['Shipment']['Service']['Code'] ?? 'unknown',
+            ]);
+
             if ($this->config->isDebugEnabled($storeId)) {
-                $this->logger->debug('UPS API Response', [
+                $this->logger->debug('UPS API Full Response', [
                     'status'   => $statusCode,
                     'response' => $responseBody,
                 ]);
@@ -261,14 +358,22 @@ class UpsApiService implements UpsRateServiceInterface
             }
 
             if ($statusCode !== 200) {
-                $this->logger->error('UPS API: Non-200 response.', [
-                    'status'   => $statusCode,
+                $this->logger->error('UPS API: Non-200 response received', [
+                    'status' => $statusCode,
                     'response' => $responseBody,
+                    'service_code' => $payload['RateRequest']['Shipment']['Service']['Code'] ?? 'unknown',
+                    'api_url' => $apiUrl,
                 ]);
                 return null;
             }
 
-            return json_decode($responseBody, true, 512, JSON_THROW_ON_ERROR);
+            $decodedResponse = json_decode($responseBody, true, 512, JSON_THROW_ON_ERROR);
+            $this->logger->info('UPS API: Successfully parsed response', [
+                'service_code' => $payload['RateRequest']['Shipment']['Service']['Code'] ?? 'unknown',
+                'response_keys' => array_keys($decodedResponse ?? []),
+            ]);
+            
+            return $decodedResponse;
         } catch (\JsonException $e) {
             $this->logger->error('UPS API: JSON encode/decode error.', ['error' => $e->getMessage()]);
             return null;

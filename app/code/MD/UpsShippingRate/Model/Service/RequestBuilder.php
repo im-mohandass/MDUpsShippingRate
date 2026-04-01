@@ -27,6 +27,7 @@ namespace MD\UpsShippingRate\Model\Service;
 
 use Magento\Quote\Model\Quote\Address\RateRequest;
 use MD\UpsShippingRate\Helper\Data as UpsHelper;
+use MD\UpsShippingRate\Logger\Logger;
 use MD\UpsShippingRate\Model\Config\UpsConfig;
 
 class RequestBuilder
@@ -42,15 +43,23 @@ class RequestBuilder
     private UpsHelper $helper;
 
     /**
+     * @var Logger Module logger
+     */
+    private Logger $logger;
+
+    /**
      * @param UpsConfig $config Module configuration reader
      * @param UpsHelper $helper Data helper for utility operations
+     * @param Logger $logger Module logger
      */
     public function __construct(
         UpsConfig $config,
-        UpsHelper $helper
+        UpsHelper $helper,
+        Logger $logger
     ) {
         $this->config = $config;
         $this->helper = $helper;
+        $this->logger = $logger;
     }
 
     /**
@@ -198,6 +207,7 @@ class RequestBuilder
 
         // Collect all items with their weights for package splitting
         $items = [];
+        $totalItems = 0;
         if ($request->getAllItems()) {
             foreach ($request->getAllItems() as $item) {
                 // Skip child items of configurables (parent already has weight)
@@ -205,13 +215,35 @@ class RequestBuilder
                     continue;
                 }
 
+                $itemWeight = (float) $item->getWeight();
+                $itemQty = (int) $item->getQty();
+                $totalItems += $itemQty;
+                
                 $items[] = [
-                    'weight' => (float) $item->getWeight(),
-                    'qty'    => (int) $item->getQty(),
+                    'weight' => $itemWeight,
+                    'qty'    => $itemQty,
                     'product' => $item->getProduct(),
+                    'sku' => $item->getSku(),
+                    'name' => $item->getName(),
                 ];
             }
         }
+
+        // Log item collection details
+        $this->logger->debug('UPS Package Building: Items Collected', [
+            'total_items_count' => $totalItems,
+            'unique_products' => count($items),
+            'items_detail' => array_map(function($item) {
+                return [
+                    'sku' => $item['sku'] ?? 'unknown',
+                    'name' => $item['name'] ?? 'unknown',
+                    'weight' => $item['weight'],
+                    'qty' => $item['qty'],
+                ];
+            }, $items),
+            'max_weight_per_package' => $maxWeight,
+            'weight_unit' => $weightUnit,
+        ]);
 
         // Split items into packages that respect the max weight limit
         $packages = $this->helper->splitIntoPackages($items, $maxWeight);
@@ -223,9 +255,20 @@ class RequestBuilder
             ];
         }
 
+        $this->logger->info('UPS Package Building: Packages Created', [
+            'package_count' => count($packages),
+            'packages_detail' => array_map(function($package, $index) {
+                return [
+                    'package_index' => $index + 1,
+                    'weight' => $package['weight'],
+                    'item_count' => count($package['items'] ?? []),
+                ];
+            }, $packages, array_keys($packages)),
+        ]);
+
         // Convert each package into a UPS API Package node
         $packageNodes = [];
-        foreach ($packages as $package) {
+        foreach ($packages as $packageIndex => $package) {
             $node = [
                 'PackagingType' => [
                     'Code' => $packagingType,
@@ -249,10 +292,28 @@ class RequestBuilder
                     'Width'  => $this->helper->formatRate($dimensions['width']),
                     'Height' => $this->helper->formatRate($dimensions['height']),
                 ];
+                
+                $this->logger->debug('UPS Package Building: Dimensions Added', [
+                    'package_index' => $packageIndex + 1,
+                    'dimensions' => $dimensions,
+                    'item_count' => count($package['items']),
+                ]);
             }
 
             $packageNodes[] = $node;
         }
+
+        $this->logger->debug('UPS Package Building: Final Package Nodes', [
+            'total_packages' => count($packageNodes),
+            'package_types' => array_map(function($node) {
+                return [
+                    'packaging_type' => $node['PackagingType']['Code'] ?? 'unknown',
+                    'weight' => $node['PackageWeight']['Weight'] ?? 'unknown',
+                    'weight_unit' => $node['PackageWeight']['UnitOfMeasurement']['Code'] ?? 'unknown',
+                    'has_dimensions' => isset($node['Dimensions']),
+                ];
+            }, $packageNodes),
+        ]);
 
         return $packageNodes;
     }
