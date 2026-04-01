@@ -1,0 +1,46 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * Global Dependency Injection Configuration
+ *
+ * Configures:
+ *   1. Service Contract Preference — maps UpsRateServiceInterface to UpsApiService
+ *   2. Custom Logger — wires the Monolog handler to our Logger class
+ *   3. Virtual Types — none needed currently; all types are concrete
+ *
+ * This file is loaded for ALL application areas (frontend, adminhtml, cron, etc.).
+ * Frontend-specific DI overrides are in etc/frontend/di.xml.
+ *
+ * @category  MD
+ * @package   MD_UpsShippingRate
+ */
+-->
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+
+    <!--
+        Service Contract: Map the interface to its concrete implementation.
+        Any class that type-hints UpsRateServiceInterface will receive
+        UpsApiService via constructor injection. This can be overridden
+        by third-party modules using a <preference> in their own di.xml.
+    -->
+    <preference for="MD\UpsShippingRate\Api\UpsRateServiceInterface"
+                type="MD\UpsShippingRate\Model\Service\UpsApiService"/>
+
+    <!--
+        Custom Logger Configuration:
+        Wire the MD\UpsShippingRate\Logger\Logger class with our custom
+        Monolog handler that writes to var/log/md_ups_shipping.log.
+    -->
+    <type name="MD\UpsShippingRate\Logger\Logger">
+        <arguments>
+            <!-- Channel name shown in log entries -->
+            <argument name="name" xsi:type="string">md_ups_shipping</argument>
+            <!-- Array of Monolog handlers for this logger instance -->
+            <argument name="handlers" xsi:type="array">
+                <item name="system" xsi:type="object">MD\UpsShippingRate\Logger\Handler</item>
+            </argument>
+        </arguments>
+    </type>
+
+</config>
