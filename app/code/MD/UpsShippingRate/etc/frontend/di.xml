@@ -1,0 +1,47 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * Frontend-Specific Dependency Injection Configuration
+ *
+ * Registers plugins (interceptors) that only apply to the frontend area.
+ * These plugins enhance checkout behavior without affecting admin order
+ * creation or API/webapi requests.
+ *
+ * Plugins registered here:
+ *   1. ShippingInformationManagementPlugin (after-plugin)
+ *      - Logs the selected UPS method when customer submits shipping step
+ *   2. ShippingMethodManagementPlugin (around-plugin)
+ *      - Adds performance logging and sorts UPS methods by price
+ *
+ * @category  MD
+ * @package   MD_UpsShippingRate
+ */
+-->
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+
+    <!--
+        Plugin: After saveAddressInformation
+        Intercepts the moment the customer confirms their shipping address
+        and selected shipping method on the checkout page.
+    -->
+    <type name="Magento\Checkout\Api\ShippingInformationManagementInterface">
+        <plugin name="md_ups_shipping_info_management"
+                type="MD\UpsShippingRate\Plugin\Checkout\ShippingInformationManagementPlugin"
+                sortOrder="10"
+                disabled="false"/>
+    </type>
+
+    <!--
+        Plugin: Around estimateByExtendedAddress
+        Wraps the shipping method estimation to add performance logging
+        and sort UPS methods by price for better customer experience.
+    -->
+    <type name="Magento\Quote\Api\ShippingMethodManagementInterface">
+        <plugin name="md_ups_shipping_method_management"
+                type="MD\UpsShippingRate\Plugin\Quote\ShippingMethodManagementPlugin"
+                sortOrder="10"
+                disabled="false"/>
+    </type>
+
+</config>

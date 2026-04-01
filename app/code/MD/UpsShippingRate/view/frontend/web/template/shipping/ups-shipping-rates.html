@@ -1,0 +1,34 @@
+<!--
+/**
+ * UPS Shipping Rates Knockout.js Template
+ *
+ * Renders a loading indicator while UPS rates are being fetched
+ * via the custom AJAX endpoint. The actual shipping method radio buttons
+ * are rendered by Magento's native checkout shipping method list component
+ * (Magento_Checkout/js/view/shipping).
+ *
+ * This template is intentionally minimal — it only provides visual
+ * feedback during the AJAX rate fetch. The rate display is handled by
+ * Magento's built-in shipping method rendering, which automatically
+ * picks up rates from the carrier model's collectRates() method.
+ *
+ * The "isLoading" observable is bound to the UPS Shipping Service's
+ * loading state, showing/hiding the spinner accordingly.
+ *
+ * @category  MD
+ * @package   MD_UpsShippingRate
+ */
+-->
+
+<!-- Loading indicator shown while UPS rates are being fetched -->
+<!-- ko if: isLoading() -->
+<div class="md-ups-loading" data-bind="visible: isLoading()">
+    <div class="loading-mask">
+        <div class="loader">
+            <img src="" alt="Loading..."
+                 data-bind="attr: { src: require.toUrl('images/loader-1.gif') }"/>
+        </div>
+    </div>
+    <span class="md-ups-loading-text" data-bind="i18n: 'Fetching UPS rates...'"></span>
+</div>
+<!-- /ko -->
